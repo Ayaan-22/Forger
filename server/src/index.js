@@ -7,9 +7,13 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import { app, server } from "./lib/socket.js"; // Import the socket server
 import mongoose from "mongoose";
+import { rateLimit } from "express-rate-limit";
+import helmet from "helmet";
 
 dotenv.config();
 const port = process.env.PORT || 5001;
+app.set("trust proxy", 1);
+app.use(helmet());
 
 // Middleware
 app.use(express.json({ limit: "10mb" })); // Increase JSON payload limit to 10MB
@@ -22,13 +26,26 @@ const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
   .filter(Boolean);
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
-      callback(null, true);
-    } else {
-      callback(new Error("Not allowed by CORS"));
-    }
+    callback(null, !origin || allowedOrigins.includes(origin.replace(/\/$/, "")));
   },
   credentials: true,
+}));
+
+// Keep cross-origin browser writes limited to the configured frontend origins.
+app.use((req, res, next) => {
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
+  const origin = req.get("origin");
+  if (origin && !allowedOrigins.includes(origin.replace(/\/$/, ""))) {
+    return res.status(403).json({ message: "Origin is not allowed" });
+  }
+  next();
+});
+
+app.use("/api/messages/send", rateLimit({
+  windowMs: 60 * 1000,
+  limit: 30,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
 }));
 
 // Routes
@@ -53,7 +70,7 @@ app.use((req, res) => {
       console.log("Server is running on PORT:", port);
     });
   } catch (error) {
-    console.error("Failed to connect to the database:", error);
+    console.error(`Failed to connect to the database (${error.name || "DatabaseError"})`);
     process.exit(1); // Exit the process with failure
   }
 })();

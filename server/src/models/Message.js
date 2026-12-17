@@ -14,7 +14,8 @@ const messageSchema = new mongoose.Schema(
     },
     text: {
       type: String,
-      required: true,
+      default: "",
+      maxlength: 5000,
     },
     image: {
       type: String,
@@ -25,6 +26,9 @@ const messageSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+messageSchema.index({ senderId: 1, receiverId: 1, createdAt: 1, _id: 1 });
+messageSchema.index({ receiverId: 1, senderId: 1, createdAt: 1, _id: 1 });
 
 const Message = mongoose.model("Message", messageSchema);
 

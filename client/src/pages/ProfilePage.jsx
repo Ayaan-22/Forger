@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAuthStore } from "../store/useAuthStore";
 import { Camera, Mail, User } from "lucide-react";
+import toast from "react-hot-toast";
 
 const ProfilePage = () => {
   const { authUser, isUpdatingProfile, updateProfile } = useAuthStore();
@@ -9,6 +10,11 @@ const ProfilePage = () => {
   const handleImageUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
+    if (!/^image\/(png|jpe?g|webp|gif)$/.test(file.type) || file.size > 5 * 1024 * 1024) {
+      e.target.value = "";
+      toast.error("Choose a PNG, JPEG, WebP, or GIF image no larger than 5 MB");
+      return;
+    }
 
     const reader = new FileReader();
 
@@ -16,8 +22,8 @@ const ProfilePage = () => {
 
     reader.onload = async () => {
       const base64Image = reader.result;
-      setSelectedImg(base64Image);
-      await updateProfile({ profilePic: base64Image });
+      const saved = await updateProfile({ profilePic: base64Image });
+      if (saved) setSelectedImg(base64Image);
     };
   };
 
@@ -54,9 +60,10 @@ const ProfilePage = () => {
                 <Camera className="w-5 h-5 text-base-200" />
                 <input
                   type="file"
+                  aria-label="Upload profile picture"
                   id="avatar-upload"
                   className="hidden"
-                  accept="image/*"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
                   onChange={handleImageUpload}
                   disabled={isUpdatingProfile}
                 />

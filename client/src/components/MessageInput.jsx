@@ -12,8 +12,15 @@ const MessageInput = () => {
 
   const handleImageChange = (e) => {
     const file = e.target.files[0];
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please select an image file");
+    if (!file) return;
+    if (!/^image\/(png|jpe?g|webp|gif)$/.test(file.type)) {
+      toast.error("Choose a PNG, JPEG, WebP, or GIF image");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Images must be 5 MB or smaller");
+      e.target.value = "";
       return;
     }
 
@@ -33,18 +40,15 @@ const MessageInput = () => {
     e.preventDefault();
     if (!text.trim() && !imagePreview) return;
 
-    try {
-      await sendMessage({
-        text: text.trim(),
-        image: imagePreview,
-      });
+    const sent = await sendMessage({
+      text: text.trim(),
+      image: imagePreview,
+    });
 
-      // Clear form
+    if (sent) {
       setText("");
       setImagePreview(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
-    } catch (error) {
-      console.error("Failed to send message:", error);
     }
   };
 
@@ -74,6 +78,8 @@ const MessageInput = () => {
         <div className="flex-1 flex gap-2">
           <input
             type="text"
+            aria-label="Message"
+            maxLength={5000}
             className="w-full input input-bordered rounded-lg input-sm sm:input-md"
             placeholder="Type a message..."
             value={text}
@@ -81,7 +87,7 @@ const MessageInput = () => {
           />
           <input
             type="file"
-            accept="image/*"
+            accept="image/png,image/jpeg,image/webp,image/gif"
             className="hidden"
             ref={fileInputRef}
             onChange={handleImageChange}
@@ -89,7 +95,8 @@ const MessageInput = () => {
 
           <button
             type="button"
-            className={`hidden sm:flex btn btn-circle
+            aria-label="Attach an image"
+            className={`btn btn-circle
                      ${imagePreview ? "text-emerald-500" : "text-zinc-400"}`}
             onClick={() => fileInputRef.current?.click()}
           >
@@ -98,6 +105,7 @@ const MessageInput = () => {
         </div>
         <button
           type="submit"
+          aria-label="Send message"
           className="btn btn-sm btn-circle"
           disabled={!text.trim() && !imagePreview}
         >

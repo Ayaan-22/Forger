@@ -4,6 +4,8 @@ import { axiosInstance, backendUrl } from "../lib/axios.js";
 import toast from "react-hot-toast";
 import { io } from "socket.io-client";
 
+const errorMessage = (error, fallback) => error.response?.data?.message || fallback;
+
 export const useAuthStore = create((set, get) => ({
   authUser: null,
   isSigningUp: false,
@@ -20,7 +22,7 @@ export const useAuthStore = create((set, get) => ({
       set({ authUser: res.data });
       get().connectSocket();
     } catch (error) {
-      console.log("Error in checkAuth:", error);
+      if (error.response?.status !== 401) console.error("Authentication check failed");
       set({ authUser: null });
     } finally {
       set({ isCheckingAuth: false });
@@ -35,7 +37,7 @@ export const useAuthStore = create((set, get) => ({
       toast.success("Account created successfully");
       get().connectSocket();
     } catch (error) {
-      toast.error(error.response.data.message);
+      toast.error(errorMessage(error, "Unable to create your account. Please try again."));
     } finally {
       set({ isSigningUp: false });
     }
@@ -50,7 +52,7 @@ export const useAuthStore = create((set, get) => ({
 
       get().connectSocket();
     } catch (error) {
-      toast.error(error.response.data.message);
+      toast.error(errorMessage(error, "Unable to sign in. Please try again."));
     } finally {
       set({ isLoggingIn: false });
     }
@@ -63,7 +65,7 @@ export const useAuthStore = create((set, get) => ({
       toast.success("Logged out successfully");
       get().disconnectSocket();
     } catch (error) {
-      toast.error(error.response.data.message);
+      toast.error(errorMessage(error, "Unable to log out. Please try again."));
     }
   },
 
@@ -74,11 +76,12 @@ export const useAuthStore = create((set, get) => ({
       set({ authUser: res.data });
       toast.success("Profile updated successfully");
     } catch (error) {
-      console.log("error in update profile:", error);
-      toast.error(error.response.data.message);
+      toast.error(errorMessage(error, "Unable to update your profile. Please try again."));
+      return false;
     } finally {
       set({ isUpdatingProfile: false });
     }
+    return true;
   },
 
   connectSocket: () => {
@@ -86,9 +89,7 @@ export const useAuthStore = create((set, get) => ({
     if (!authUser || get().socket?.connected) return;
 
     const socket = io(backendUrl || window.location.origin, {
-      query: {
-        userId: authUser._id,
-      },
+      withCredentials: true,
     });
     socket.connect();
 
@@ -99,6 +100,7 @@ export const useAuthStore = create((set, get) => ({
     });
   },
   disconnectSocket: () => {
-    if (get().socket?.connected) get().socket.disconnect();
+    get().socket?.disconnect();
+    set({ socket: null, onlineUsers: [] });
   },
 }));
