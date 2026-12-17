@@ -3,7 +3,7 @@ import dotenv from "dotenv";
 import http from "http";
 import express from "express";
 import jwt from "jsonwebtoken";
-import { parse as parseCookie } from "cookie";
+import { parseCookie } from "cookie";
 import User from "../models/User.js";
 
 dotenv.config();
