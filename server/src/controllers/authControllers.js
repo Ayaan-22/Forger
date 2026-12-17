@@ -72,7 +72,11 @@ export const logout = (req, res) => {
     if (!req.cookies.jwt) {
       return res.status(400).json({ message: "No active session to log out" });
     }
-    res.cookie("jwt", "", { maxAge: 0 });
+    res.clearCookie("jwt", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
+    });
     res.status(200).json({ message: "Logged out successfully" });
   } catch (error) {
     console.error("Error in logout controller:", error.message);

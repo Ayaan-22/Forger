@@ -16,7 +16,10 @@ app.use(express.json({ limit: "10mb" })); // Increase JSON payload limit to 10MB
 app.use(cookieParser()); // To parse cookies from the request headers
 
 // CORS configuration
-const allowedOrigins = [process.env.CLIENT_URL, "https://example.com"];
+const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/$/, ""))
+  .filter(Boolean);
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin || allowedOrigins.includes(origin)) {
@@ -31,6 +34,9 @@ app.use(cors({
 // Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/messages", messageRoutes);
+app.get("/api/health", (_req, res) => {
+  res.status(200).json({ status: "ok" });
+});
 
 // Catch-all route for invalid endpoints
 app.use((req, res) => {

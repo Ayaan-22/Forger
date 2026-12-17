@@ -14,7 +14,7 @@ export const generateToken = (userId, res) => {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production", // Use secure cookies in production
       maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days in milliseconds
-      sameSite: "strict", // Prevent CSRF attacks
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
     });
 
     return token; // Return the token for further use if needed
