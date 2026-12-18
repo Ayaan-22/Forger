@@ -52,7 +52,11 @@ app.use("/api/messages/send", rateLimit({
 app.use("/api/auth", authRoutes);
 app.use("/api/messages", messageRoutes);
 app.get("/api/health", (_req, res) => {
-  res.status(200).json({ status: "ok" });
+  const databaseReady = mongoose.connection.readyState === 1;
+  res.status(databaseReady ? 200 : 503).json({
+    status: databaseReady ? "ok" : "unavailable",
+    database: databaseReady ? "connected" : "disconnected",
+  });
 });
 
 // Catch-all route for invalid endpoints
@@ -70,18 +74,32 @@ app.use((req, res) => {
       console.log("Server is running on PORT:", port);
     });
   } catch (error) {
-    console.error(`Failed to connect to the database (${error.name || "DatabaseError"})`);
+    console.error("Server startup failed:", error);
     process.exit(1); // Exit the process with failure
   }
 })();
 
 // Graceful shutdown
-process.on("SIGINT", async () => {
-  console.log("Shutting down server...");
-  server.close(() => {
-    console.log("HTTP server closed");
-  });
-  await mongoose.connection.close();
-  console.log("Database connection closed");
-  process.exit(0);
-});
+let isShuttingDown = false;
+const shutdown = async (signal) => {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  console.log(`${signal} received; shutting down server...`);
+
+  try {
+    if (server.listening) {
+      await new Promise((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
+    await mongoose.connection.close();
+    console.log("Server shutdown complete");
+    process.exit(0);
+  } catch (error) {
+    console.error("Graceful shutdown failed:", error);
+    process.exit(1);
+  }
+};
+
+process.on("SIGINT", () => void shutdown("SIGINT"));
+process.on("SIGTERM", () => void shutdown("SIGTERM"));
