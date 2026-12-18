@@ -5,7 +5,6 @@ import SignUpPage from "./pages/SignUpPage";
 import LoginPage from "./pages/LoginPage";
 import SettingsPage from "./pages/SettingsPage";
 import ProfilePage from "./pages/ProfilePage";
-import ConnectionScreen from "./components/ConnectionScreen";
 
 import { Routes, Route, Navigate } from "react-router-dom";
 import { useAuthStore } from "./store/useAuthStore";
@@ -15,19 +14,12 @@ import { useEffect } from "react";
 import { Toaster } from "react-hot-toast";
 
 const App = () => {
-  const { authUser, checkAuth, isCheckingAuth, authCheckError } = useAuthStore();
+  const { authUser, checkAuth } = useAuthStore();
   const { theme } = useThemeStore();
-
 
   useEffect(() => {
     checkAuth();
   }, [checkAuth]);
-
-
-  if (isCheckingAuth || authCheckError)
-    return (
-      <ConnectionScreen theme={theme} error={authCheckError} onRetry={checkAuth} />
-    );
 
   return (
     <div data-theme={theme}>
@@ -36,20 +28,20 @@ const App = () => {
       <Routes>
         <Route
           path="/"
-          element={authUser ? <HomePage /> : <Navigate to="/login" />}
+          element={authUser ? <HomePage /> : <Navigate to="/login" replace />}
         />
         <Route
           path="/signup"
-          element={!authUser ? <SignUpPage /> : <Navigate to="/" />}
+          element={!authUser ? <SignUpPage /> : <Navigate to="/" replace />}
         />
         <Route
           path="/login"
-          element={!authUser ? <LoginPage /> : <Navigate to="/" />}
+          element={!authUser ? <LoginPage /> : <Navigate to="/" replace />}
         />
         <Route path="/settings" element={<SettingsPage />} />
         <Route
           path="/profile"
-          element={authUser ? <ProfilePage /> : <Navigate to="/login" />}
+          element={authUser ? <ProfilePage /> : <LoginPage />}
         />
       </Routes>
 
