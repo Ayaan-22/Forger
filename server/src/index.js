@@ -66,7 +66,7 @@ app.use((req, res) => {
     await connectDB();
     console.log("Database connected successfully");
 
-    server.listen(port, () => {
+    server.listen(port, "0.0.0.0", () => {
       console.log("Server is running on PORT:", port);
     });
   } catch (error) {
