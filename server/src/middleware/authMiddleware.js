@@ -20,6 +20,9 @@ export const protectRoute = async (req, res, next) => {
       if (error.name === "TokenExpiredError") {
         return res.status(401).json({ message: "Unauthorized: Token has expired" });
       }
+      if (error.name === "JsonWebTokenError" || error.name === "NotBeforeError") {
+        return res.status(401).json({ message: "Unauthorized: Invalid token" });
+      }
       throw error; // Re-throw other errors
     }
 

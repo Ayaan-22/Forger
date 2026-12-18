@@ -5,6 +5,8 @@ import toast from "react-hot-toast";
 import { io } from "socket.io-client";
 
 const errorMessage = (error, fallback) => error.response?.data?.message || fallback;
+const AUTH_CHECK_TIMEOUT = 65_000;
+let authCheckInFlight = false;
 
 export const useAuthStore = create((set, get) => ({
   authUser: null,
@@ -12,19 +14,39 @@ export const useAuthStore = create((set, get) => ({
   isLoggingIn: false,
   isUpdatingProfile: false,
   isCheckingAuth: true,
+  authCheckError: null,
   onlineUsers: [],
   socket: null,
 
   checkAuth: async () => {
+    if (authCheckInFlight) return;
+    authCheckInFlight = true;
+    set({ isCheckingAuth: true, authCheckError: null });
+
     try {
-      const res = await axiosInstance.get("/auth/check");
+      const res = await axiosInstance.get("/auth/check", {
+        timeout: AUTH_CHECK_TIMEOUT,
+      });
+
+      if (typeof res.data?._id !== "string" || !res.data._id) {
+        throw new Error("Unexpected authentication response");
+      }
 
       set({ authUser: res.data });
       get().connectSocket();
     } catch (error) {
-      if (error.response?.status !== 401) console.error("Authentication check failed");
       set({ authUser: null });
+      const { status, data } = error.response || {};
+      if (status === 401 || (status === 404 && data?.message === "User not found")) return;
+
+      const timedOut = error.code === "ECONNABORTED" || error.code === "ETIMEDOUT";
+      set({
+        authCheckError: timedOut
+          ? "Forger's server took too long to respond. It may still be waking up."
+          : "We couldn't reach Forger or verify your session. Check your connection and try again.",
+      });
     } finally {
+      authCheckInFlight = false;
       set({ isCheckingAuth: false });
     }
   },
