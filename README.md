@@ -6,7 +6,7 @@ A modern, real-time full-stack chat application built with the MERN stack (Mongo
 
 - **Authentication & Authorization**: Secure sign-up, log-in, and log-out flows using JWT and Bcrypt.
 - **Real-time Messaging**: Instant messaging utilizing WebSockets via Socket.io.
-- **Online Status**: Real-time indicators showing online/offline status of matched users.
+- **Online Status**: Real-time indicators showing online/offline status of connected users.
 - **Media Support**: Upload and share images natively using Cloudinary.
 - **Customizable Theming**: Beautiful Dark and Light mode support using TailwindCSS, DaisyUI, and Zustand.
 - **Responsive Design**: Fully responsive user interface that works seamlessly on desktop and mobile devices.
@@ -22,6 +22,7 @@ A modern, real-time full-stack chat application built with the MERN stack (Mongo
 - **Axios**
 - **Lucide React** (Icons)
 - **React Hot Toast** (Notifications)
+- **Vercel Web Analytics** (frontend page views)
 
 ### Backend
 - **Node.js** & **Express**
@@ -30,18 +31,19 @@ A modern, real-time full-stack chat application built with the MERN stack (Mongo
 - **Cloudinary** (Image hosting integration)
 - **JSON Web Tokens (JWT)** & **Bcrypt.js** (Security)
 - **Cookie Parser**
+- **Helmet** and **express-rate-limit** (HTTP headers and request throttling)
 
 ---
 
 ## 🚀 Getting Started
 
 ### Prerequisites
-Make sure you have Node.js and npm installed on your machine. You will also need a MongoDB database and a free Cloudinary account for managing image uploads.
+Install Node.js 24 or 26 and npm. CI checks both Node versions. The backend declares Node >=20.19.0, but the installed `cookie` v2 package requires Node 22 or newer. You will also need a MongoDB database and a Cloudinary account for managing image uploads.
 
 ### 1. Clone the repository
 
 ```bash
-git clone <repository_url>
+git clone https://github.com/Ayaan-22/Forger.git
 cd Forger
 ```
 
@@ -50,12 +52,13 @@ cd Forger
 Navigate to the `server` directory and install its dependencies:
 ```bash
 cd server
-npm install
+npm ci
 ```
 
 Create a `.env` file in the root of the `server` directory and add your environment variables:
 ```env
 PORT=5001
+NODE_ENV=development
 MONGO_URI=your_mongodb_connection_string
 JWT_SECRET=your_jwt_secret_key
 CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
@@ -69,7 +72,7 @@ For local development, create `client/.env.local` with:
 VITE_API_URL=http://localhost:5001
 ```
 
-Start the backend server in development mode:
+Generate a random JWT secret with `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"` and put it in `JWT_SECRET`. Keep `server/.env` private. Start the backend server in development mode:
 ```bash
 npm run dev
 ```
@@ -79,7 +82,7 @@ npm run dev
 Open a new terminal tab, navigate to the `client` directory and install the frontend dependencies:
 ```bash
 cd client
-npm install
+npm ci
 ```
 
 Start the frontend application:
@@ -88,7 +91,7 @@ npm run dev
 ```
 
 ### 4. Running the App
-The frontend interface should now be running at `http://localhost:5173` while the server actively polls on `http://localhost:5001`. Open the frontend URL in your browser to try out Forger Chat! ✨
+The frontend interface should now be running at `http://localhost:5173` while the server listens on `http://localhost:5001`. Open the frontend URL in your browser to try out Forger Chat! ✨
 
 ---
 
@@ -115,6 +118,10 @@ The production setup uses Render for the Express and Socket.IO server, Vercel fo
 - Deploy, then copy the Vercel production origin into Render's `CLIENT_URL` and redeploy the backend if needed.
 
 The `client/vercel.json` rewrite supports client-side routes. The backend uses credentialed CORS and secure cross-site cookies in production; use HTTPS for both services. If you add a Vercel preview domain, add its exact origin to `CLIENT_URL` (comma-separated origins are supported) before testing authenticated preview builds.
+
+Enable Web Analytics in the Vercel dashboard and redeploy to collect page views. The chat online count tracks authenticated socket connections separately. Set `VITE_API_URL` to your actual Render URL before building. Vite embeds this value in the client bundle.
+
+Production cookies use `SameSite=None` and `Secure`. Browser restrictions on third-party cookies can affect sessions across the two hosting domains. Check login and live messaging in the deployed app. The health endpoint does not verify Cloudinary uploads or message delivery.
 
 ### Required backend environment variables
 
@@ -145,12 +152,42 @@ Forger/
 │   │   ├── pages/       # Application views (Home, Login, Signup, Profile, Settings)
 │   │   ├── store/       # Zustand hooks (useAuthStore, useThemeStore, useChatStore)
 │   │   ├── lib/         # Axios config & utilities
-│   │   └── App.jsx      # Main React application rendering endpoints
-── server/           # Node.js backend
+│   │   └── App.jsx      # Main React application and routes
+├── server/           # Node.js backend
 │   ├── src/
 │   │   ├── controllers/ # Business logic corresponding to routes
 │   │   ├── lib/         # Database, Socket.io, and Cloudinary initialization logic
 │   │   ├── middleware/  # Request validation and auth middlewares
 │   │   ├── routes/      # Express API endpoints breakdown (auth, messages)
-│   │   └── index.js     # Express server entry point
+│       └── index.js     # Express server entry point
 ```
+
+## GitHub Actions and dependency updates
+
+The CI workflow runs on pull requests to `main`, pushes to `main` and manual dispatch. It checks backend syntax, frontend lint and build, and npm dependency advisories on Node 24 and 26. Application integration tests are not yet included.
+
+Dependabot checks the client, server and GitHub Actions monthly. Routine minor and patch updates are grouped, with one open version update PR per ecosystem. Review major upgrades for compatibility before merging.
+
+## API reference
+
+The frontend sends requests to the configured backend origin. Protected routes require a valid JWT cookie or bearer token.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/health` | Check that the server is responding |
+| POST | `/api/auth/signup` | Register with full name, email and password |
+| POST | `/api/auth/login` | Sign in with email and password |
+| POST | `/api/auth/logout` | Clear the session cookie |
+| GET | `/api/auth/check` | Retrieve the current account |
+| PUT | `/api/auth/update-profile` | Upload a profile image |
+| GET | `/api/messages/users` | List other accounts |
+| GET | `/api/messages/:id` | Retrieve a conversation using optional `page` and `limit` |
+| POST | `/api/messages/send/:id` | Send text or an image to an account |
+
+Socket.IO authenticates using the session cookie and emits online user IDs and new messages. The API accepts text up to 5,000 characters and image data URLs up to 5 MB. Supported image formats are PNG, JPEG, WebP and GIF.
+
+## Troubleshooting
+
+- If MongoDB reports `ENOTFOUND`, check that the Atlas cluster is running and the hostname matches **Connect → Drivers**. Check Atlas Network Access if the connection is refused or times out.
+- If login or sockets fail after deployment, check the exact `CLIENT_URL`, the frontend's build-time `VITE_API_URL`, HTTPS and browser cookie settings. Redeploy the frontend after changing its environment variables.
+- If Render fails at startup, inspect its logs for missing environment variables or a database connection error. Never paste connection strings or secrets into public issues.

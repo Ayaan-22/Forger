@@ -6,9 +6,9 @@ This document outlines potential features, enhancements, and architectural impro
 
 ## 🔒 Security & Privacy
 
-*   **End-to-End Encryption (E2EE):** Implement client-side encryption (e.g., using the Signal Protocol or Web Crypto API) so that messages are encrypted before leaving the device and decrypted only by the intended recipient.
+*   **End-to-End Encryption (E2EE):** Evaluate an established messaging protocol and audited implementation, including device keys, verification and recovery. The current JWT and HTTPS setup does not provide end-to-end encryption.
 *   **Two-Factor Authentication (2FA):** Add an extra layer of security using OTP apps (Authenticator) or SMS-based verification during the login process.
-*   **Rate Limiting & Abuse Prevention:** Implement tools like `express-rate-limit` on the backend to prevent brute-force login attempts and spam message floods.
+*   **Rate Limiting & Abuse Prevention:** The backend now uses `express-rate-limit` for authentication, messages and profile uploads. Consider shared rate limit storage and additional abuse monitoring as usage grows.
 *   **Session Management:** Allow users to view active sessions across different devices and remotely revoke access.
 
 ---
@@ -38,7 +38,7 @@ This document outlines potential features, enhancements, and architectural impro
 
 *   **Progressive Web App (PWA):** Bundle the React Vite application with a web manifest and service workers to allow users to install the app on their desktop/mobile home screens.
 *   **Offline Support:** Implement local caching (e.g., using IndexedDB) so users can view their recent chat history even when disconnected from the internet.
-*   **Virtual Scroll / Pagination:** The backend currently supports message pagination (`page=1&limit=20`), but the frontend should implement seamless infinite scrolling/virtualization to handle chats with thousands of messages without degrading DOM performance.
+*   **Virtual Scroll / Pagination:** The backend supports message pagination (`page=1&limit=20` by default, with a maximum limit of 100). The client currently fetches the first page. Add older-message navigation and virtualization to handle long conversations.
 *   **Push Notifications:** Use the Web Push API or Firebase Cloud Messaging (FCM) to deliver background notifications to users when they are not actively keeping the tab open.
 *   **Detailed Presence:** Add "Last seen at [Time]" indicators in place of a simple binary online/offline toggle.
 
@@ -51,4 +51,6 @@ This document outlines potential features, enhancements, and architectural impro
 *   **Automated Testing Workflow:**
     *   **Unit & Integration Tests:** Introduce Jest and Supertest to validate backend logic and API routes.
     *   **E2E Testing:** Write end-to-end tests using Cypress or Playwright for critical user flows like sign up and sending a message.
-*   **CI/CD Pipeline:** Add GitHub Actions workflows to automatically lint, test, and deploy the codebase upon merge into the main branch.
+*   **CI/CD Pipeline:** GitHub Actions now checks frontend lint and build, backend syntax and dependency advisories on Node 24 and 26. Render and Vercel handle deployment from GitHub. Extend CI with integration tests and deployment smoke checks.
+
+*   **Dependency Maintenance:** Dependabot now groups minor and patch updates monthly. Review major upgrades separately and keep the number of open update PRs manageable.
