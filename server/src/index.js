@@ -51,6 +51,7 @@ app.use("/api/messages/send", rateLimit({
 // Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/messages", messageRoutes);
+app.get("/api/live", (_req, res) => res.status(200).json({ status: "ok" }));
 app.get("/api/health", (_req, res) => {
   const databaseReady = mongoose.connection.readyState === 1;
   res.status(databaseReady ? 200 : 503).json({
@@ -89,6 +90,7 @@ const shutdown = async (signal) => {
   try {
     if (server.listening) {
       await new Promise((resolve, reject) => {
+        server.closeIdleConnections?.();
         server.close((error) => (error ? reject(error) : resolve()));
       });
     }

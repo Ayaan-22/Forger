@@ -102,8 +102,12 @@ export const useAuthStore = create((set, get) => ({
 
     const socket = io(backendUrl || window.location.origin, {
       withCredentials: true,
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 10000,
+      timeout: 20000,
     });
-    socket.connect();
 
     set({ socket: socket });
 
