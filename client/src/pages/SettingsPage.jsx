@@ -2,6 +2,7 @@
 import { THEMES } from "../constants";
 import { useThemeStore } from "../store/useThemeStore";
 import { Send } from "lucide-react";
+import ChatBubble from "../components/ChatBubble";
 
 const PREVIEW_MESSAGES = [
   { id: 1, content: "Hey! How's it going?", isSent: false },
@@ -23,6 +24,7 @@ const SettingsPage = () => {
           {THEMES.map((t) => (
             <button
               key={t}
+              aria-pressed={theme === t}
               className={`
                 group flex flex-col items-center gap-1.5 p-2 rounded-lg transition-colors
                 ${theme === t ? "bg-base-200" : "hover:bg-base-200/50"}
@@ -69,31 +71,19 @@ const SettingsPage = () => {
                   {PREVIEW_MESSAGES.map((message) => (
                     <div
                       key={message.id}
-                      className={`flex ${message.isSent ? "justify-end" : "justify-start"}`}
+                      className={`chat ${message.isSent ? "chat-end" : "chat-start"}`}
                     >
-                      <div
-                        className={`
-                          max-w-[80%] rounded-xl p-3 shadow-sm
-                          ${message.isSent ? "bg-primary text-primary-content" : "bg-base-200"}
-                        `}
-                      >
+                      <ChatBubble isSent={message.isSent}>
                         <p className="text-sm">{message.content}</p>
-                        <p
-                          className={`
-                            text-[10px] mt-1.5
-                            ${message.isSent ? "text-primary-content/70" : "text-base-content/70"}
-                          `}
-                        >
-                          12:00 PM
-                        </p>
-                      </div>
+                        <p className="text-[10px] mt-1.5 opacity-70">12:00 PM</p>
+                      </ChatBubble>
                     </div>
                   ))}
                 </div>
 
                 {/* Chat Input */}
                 <div className="p-4 border-t border-base-300 bg-base-100">
-                  <div className="flex gap-2">
+                  <div className="flex items-center gap-2">
                     <input
                       type="text"
                       className="input input-bordered flex-1 text-sm h-10"
@@ -101,8 +91,8 @@ const SettingsPage = () => {
                       value="This is a preview"
                       readOnly
                     />
-                    <button className="btn btn-primary h-10 min-h-0">
-                      <Send size={18} />
+                    <button type="button" className="btn btn-primary btn-sm btn-circle" aria-label="Send message preview">
+                      <Send size={22} />
                     </button>
                   </div>
                 </div>
