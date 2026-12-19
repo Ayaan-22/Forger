@@ -42,7 +42,9 @@ const ProfilePage = () => {
             <div className="relative">
               <img
                 src={selectedImg || authUser.profilePic || "/avatar.png"}
-                alt="Profile"
+                alt={`${authUser?.fullName || "User"} profile picture`}
+                width="128"
+                height="128"
                 className="size-32 rounded-full object-cover border-4 "
               />
               <label

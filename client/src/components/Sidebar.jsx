@@ -64,6 +64,8 @@ const Sidebar = () => {
               <img
                 src={user.profilePic || "/avatar.png"}
                 alt={`${user.fullName}'s profile`}
+                width="48"
+                height="48"
                 className="size-12 object-cover rounded-full"
               />
               {onlineUsers.includes(user._id) && (

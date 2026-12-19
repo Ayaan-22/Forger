@@ -1,0 +1,16 @@
+{
+  "name": "Forger Chat",
+  "short_name": "Forger",
+  "description": "Real-time direct messaging with online status, image sharing, and customizable themes.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#17171c",
+  "theme_color": "#17171c",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "96x96",
+      "type": "image/png"
+    }
+  ]
+}

@@ -17,6 +17,8 @@ const ChatHeader = () => {
               <img
                 src={selectedUser.profilePic || "/avatar.png"}
                 alt={selectedUser.fullName}
+                width="40"
+                height="40"
               />
             </div>
           </div>

@@ -67,7 +67,12 @@ const ChatContainer = () => {
             >
               <div className="chat-image avatar">
                 <div className="size-10 rounded-full border">
-                  <img src={sender.profilePic || "/avatar.png"} alt="profile pic" />
+                  <img
+                    src={sender.profilePic || "/avatar.png"}
+                    alt={`${sender.fullName}'s profile`}
+                    width="40"
+                    height="40"
+                  />
                 </div>
               </div>
               <div className="chat-header mb-1">

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://forger-delta.vercel.app/sitemap.xml
