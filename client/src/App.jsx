@@ -1,4 +1,5 @@
 import Navbar from "./components/Navbar";
+import RouteMeta from "./components/RouteMeta";
 
 import HomePage from "./pages/HomePage";
 import SignUpPage from "./pages/SignUpPage";
@@ -6,7 +7,7 @@ import LoginPage from "./pages/LoginPage";
 import SettingsPage from "./pages/SettingsPage";
 import ProfilePage from "./pages/ProfilePage";
 
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, Link } from "react-router-dom";
 import { useAuthStore } from "./store/useAuthStore";
 import { useThemeStore } from "./store/useThemeStore";
 import { useEffect } from "react";
@@ -23,6 +24,7 @@ const App = () => {
 
   return (
     <div data-theme={theme}>
+      <RouteMeta />
       <Navbar />
 
       <main>
@@ -42,7 +44,21 @@ const App = () => {
           <Route path="/settings" element={<SettingsPage />} />
           <Route
             path="/profile"
-            element={authUser ? <ProfilePage /> : <LoginPage />}
+            element={authUser ? <ProfilePage /> : <Navigate to="/login" replace />}
+          />
+          <Route
+            path="*"
+            element={
+              <div className="min-h-screen flex flex-col items-center justify-center px-4 text-center gap-4">
+                <h1 className="text-2xl font-bold">Page not found</h1>
+                <p className="text-base-content/70">
+                  The page you are looking for does not exist.
+                </p>
+                <Link to={authUser ? "/" : "/login"} className="btn btn-primary btn-sm">
+                  {authUser ? "Back to chats" : "Go to sign in"}
+                </Link>
+              </div>
+            }
           />
         </Routes>
       </main>

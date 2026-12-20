@@ -24,6 +24,8 @@ The app uses `@vercel/analytics/react` for page views. Enable Web Analytics in V
 
 `VITE_API_URL` is a build-time public URL. Use the backend origin without `/api`. Changing it in Vercel requires a new deployment. Without this variable, development uses `http://localhost:5001`. The production build uses the same origin if it is unset.
 
+`VITE_SITE_URL` is an optional build-time public origin (for example `https://your-site-domain.com`) used to generate canonical links, Open Graph URLs, `robots.txt` sitemap references, and `sitemap.xml`. On Vercel, `VERCEL_PROJECT_PRODUCTION_URL` is used automatically when `VITE_SITE_URL` is unset.
+
 If the app cannot sign in, check the backend health endpoint, the deployed API URL and the server's `CLIENT_URL`. Browsers may block cross-site cookies. If a direct link returns 404, confirm the Vercel project root includes `vercel.json`.
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
